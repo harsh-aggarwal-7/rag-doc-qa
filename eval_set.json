@@ -1,0 +1,170 @@
+[
+  {
+    "id": 1,
+    "question": "On what date and from which launch complex did Apollo 11 launch?",
+    "expected_answer": "July 16, 1969, from Kennedy Space Center Launch Complex 39A in Florida.",
+    "expected_source": "nasa_apollo_11_summary.pdf",
+    "expected_page": 1
+  },
+  {
+    "id": 2,
+    "question": "Who were the three astronauts on the Apollo 11 crew and what were their roles?",
+    "expected_answer": "Commander Neil Armstrong, Lunar Module Pilot Buzz Aldrin, and Command Module Pilot Michael Collins.",
+    "expected_source": "nasa_apollo_11_summary.pdf",
+    "expected_page": 1
+  },
+  {
+    "id": 3,
+    "question": "How tall was the Saturn V rocket and what propellants did its first-stage engines burn?",
+    "expected_answer": "It stood 363 feet tall and burned liquid oxygen and kerosene (RP-1) in five F-1 engines.",
+    "expected_source": "nasa_apollo_11_summary.pdf",
+    "expected_page": 1
+  },
+  {
+    "id": 4,
+    "question": "Where on the Moon did the Lunar Module Eagle touch down on July 20, 1969?",
+    "expected_answer": "The Sea of Tranquility (Mare Tranquillitatis).",
+    "expected_source": "nasa_apollo_11_summary.pdf",
+    "expected_page": 2
+  },
+  {
+    "id": 5,
+    "question": "How many kilograms of lunar rock and soil samples did Armstrong and Aldrin collect?",
+    "expected_answer": "21.55 kilograms (47.5 pounds).",
+    "expected_source": "nasa_apollo_11_summary.pdf",
+    "expected_page": 2
+  },
+  {
+    "id": 6,
+    "question": "How long did Armstrong and Aldrin spend on the lunar surface before lifting off in Eagle?",
+    "expected_answer": "21 hours and 36 minutes.",
+    "expected_source": "nasa_apollo_11_summary.pdf",
+    "expected_page": 3
+  },
+  {
+    "id": 7,
+    "question": "Which aircraft carrier recovered the Apollo 11 crew after splashdown in the Pacific Ocean?",
+    "expected_answer": "USS Hornet.",
+    "expected_source": "nasa_apollo_11_summary.pdf",
+    "expected_page": 3
+  },
+  {
+    "id": 8,
+    "question": "Why did the Apollo 11 astronauts spend 21 days in biological quarantine after returning?",
+    "expected_answer": "Because scientists worried about unknown lunar microbes.",
+    "expected_source": "nasa_apollo_11_summary.pdf",
+    "expected_page": 3
+  },
+  {
+    "id": 9,
+    "question": "How many spaces per indentation level does PEP 8 recommend for Python code?",
+    "expected_answer": "4 spaces per indentation level, without mixing tabs and spaces.",
+    "expected_source": "python_pep8_style_guide.pdf",
+    "expected_page": 1
+  },
+  {
+    "id": 10,
+    "question": "What are the PEP 8 maximum line length limits for code and for docstrings or comments?",
+    "expected_answer": "79 characters for code and 72 characters for docstrings or comments.",
+    "expected_source": "python_pep8_style_guide.pdf",
+    "expected_page": 1
+  },
+  {
+    "id": 11,
+    "question": "In what order should imports be grouped at the top of a Python file according to PEP 8?",
+    "expected_answer": "Standard library imports, related third-party imports, and local application imports.",
+    "expected_source": "python_pep8_style_guide.pdf",
+    "expected_page": 2
+  },
+  {
+    "id": 12,
+    "question": "How many blank lines should surround top-level function and class definitions in PEP 8?",
+    "expected_answer": "Two blank lines around top-level functions and classes, and one blank line between methods.",
+    "expected_source": "python_pep8_style_guide.pdf",
+    "expected_page": 2
+  },
+  {
+    "id": 13,
+    "question": "What naming conventions does PEP 8 specify for functions, classes, and constants?",
+    "expected_answer": "snake_case for functions/variables, CapWords (PascalCase) for classes, and ALL_CAPS_WITH_UNDERSCORES for constants.",
+    "expected_source": "python_pep8_style_guide.pdf",
+    "expected_page": 2
+  },
+  {
+    "id": 14,
+    "question": "How should comparisons to None be written in Python according to PEP 8?",
+    "expected_answer": "Always use 'is' or 'is not' rather than '==' or '!='.",
+    "expected_source": "python_pep8_style_guide.pdf",
+    "expected_page": 3
+  },
+  {
+    "id": 15,
+    "question": "How should you check whether a sequence like a list or string is empty in PEP 8?",
+    "expected_answer": "Use the fact that empty sequences are falsy, such as 'if not seq:'.",
+    "expected_source": "python_pep8_style_guide.pdf",
+    "expected_page": 3
+  },
+  {
+    "id": 16,
+    "question": "Why does PEP 8 advise against using a bare except clause?",
+    "expected_answer": "A bare except catches SystemExit and KeyboardInterrupt, making it harder to interrupt a program with Ctrl+C.",
+    "expected_source": "python_pep8_style_guide.pdf",
+    "expected_page": 3
+  },
+  {
+    "id": 17,
+    "question": "When was Yellowstone National Park established and across which three states does it span?",
+    "expected_answer": "Established on March 1, 1872, spanning Wyoming, Montana, and Idaho.",
+    "expected_source": "us_national_parks_overview.pdf",
+    "expected_page": 1
+  },
+  {
+    "id": 18,
+    "question": "How often does Yellowstone's Old Faithful geyser erupt and how high does it shoot water?",
+    "expected_answer": "Approximately every 90 minutes, shooting water up to 180 feet into the air.",
+    "expected_source": "us_national_parks_overview.pdf",
+    "expected_page": 1
+  },
+  {
+    "id": 19,
+    "question": "Which president signed the 1916 Organic Act that created the National Park Service?",
+    "expected_answer": "President Woodrow Wilson.",
+    "expected_source": "us_national_parks_overview.pdf",
+    "expected_page": 1
+  },
+  {
+    "id": 20,
+    "question": "Which river carved the Grand Canyon in northern Arizona?",
+    "expected_answer": "The Colorado River.",
+    "expected_source": "us_national_parks_overview.pdf",
+    "expected_page": 2
+  },
+  {
+    "id": 21,
+    "question": "How long and how deep is the Grand Canyon?",
+    "expected_answer": "277 river miles long and over a mile (6,093 feet) deep.",
+    "expected_source": "us_national_parks_overview.pdf",
+    "expected_page": 2
+  },
+  {
+    "id": 22,
+    "question": "Which rim of the Grand Canyon stays open year-round and which closes in heavy winter snow?",
+    "expected_answer": "The South Rim stays open year-round, while the North Rim closes during heavy winter snowfall.",
+    "expected_source": "us_national_parks_overview.pdf",
+    "expected_page": 2
+  },
+  {
+    "id": 23,
+    "question": "What are the two iconic granite monoliths in Yosemite Valley mentioned in the overview?",
+    "expected_answer": "El Capitan and Half Dome.",
+    "expected_source": "us_national_parks_overview.pdf",
+    "expected_page": 3
+  },
+  {
+    "id": 24,
+    "question": "Where is the General Sherman Tree located and why is it famous?",
+    "expected_answer": "In Sequoia National Park; by trunk volume (about 52,500 cubic feet), it is the largest known living single-stem tree on Earth.",
+    "expected_source": "us_national_parks_overview.pdf",
+    "expected_page": 3
+  }
+]
