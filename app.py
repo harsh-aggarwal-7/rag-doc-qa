@@ -13,6 +13,210 @@ from rag.vector_store import FAISSVectorStore, SearchResult
 
 INDEX_CACHE_DIR = Path("index_store")
 
+CUSTOM_CSS = """
+<style>
+@keyframes gradientFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.55; }
+}
+
+@keyframes shimmerBar {
+    0% { width: 90px; opacity: 0.75; }
+    50% { width: 220px; opacity: 1; }
+    100% { width: 90px; opacity: 0.75; }
+}
+
+/* Subtle animated ambient glow at top of app */
+[data-testid="stAppViewContainer"] {
+    background: radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.10), transparent 35%),
+                radial-gradient(circle at 88% 12%, rgba(129, 140, 248, 0.10), transparent 35%),
+                #0b1120;
+}
+
+/* Hero banner */
+.hero-card {
+    background: linear-gradient(125deg, #0f172a, #16223d, #0f1c2e);
+    background-size: 200% 200%;
+    animation: gradientFlow 10s ease infinite, fadeSlideUp 0.45s ease-out;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 16px;
+    padding: 1.4rem 1.7rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.45);
+}
+
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #cbd5e1;
+    margin-bottom: 0.6rem;
+}
+
+.pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulseDot 1.8s ease-in-out infinite;
+}
+
+.dot-ready { background: #34d399; box-shadow: 0 0 8px #34d399; }
+.dot-wait  { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+
+.hero-title {
+    font-size: 2rem;
+    font-weight: 800;
+    margin: 0;
+    background: linear-gradient(90deg, #f8fafc, #38bdf8, #a5b4fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.hero-bar {
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #818cf8, #34d399);
+    margin: 0.45rem 0 0.7rem 0;
+    animation: shimmerBar 4.5s ease-in-out infinite;
+}
+
+.hero-sub {
+    color: #94a3b8;
+    font-size: 0.95rem;
+    margin: 0;
+}
+
+/* Pipeline stepper strip */
+.pipeline-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 1.1rem;
+    animation: fadeSlideUp 0.55s ease-out;
+}
+
+.pipe-step {
+    background: rgba(17, 28, 51, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    padding: 0.7rem 0.9rem;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pipe-step:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow: 0 6px 18px rgba(56, 189, 248, 0.12);
+}
+
+.pipe-step-active {
+    border-color: rgba(52, 211, 153, 0.55);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.pipe-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #38bdf8;
+    font-weight: 700;
+}
+
+.pipe-value {
+    font-size: 0.92rem;
+    color: #f8fafc;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+/* Animate chat messages as they appear */
+[data-testid="stChatMessage"] {
+    animation: fadeSlideUp 0.35s ease-out;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(17, 28, 51, 0.55);
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.6rem;
+}
+
+/* Source citation cards inside expander */
+.source-card {
+    background: rgba(15, 23, 42, 0.85);
+    border-left: 3px solid #38bdf8;
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    margin-bottom: 0.55rem;
+    animation: fadeSlideUp 0.3s ease-out;
+}
+
+.source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    margin-bottom: 0.3rem;
+}
+
+.score-pill {
+    background: rgba(52, 211, 153, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 0.75rem;
+}
+
+.source-snippet {
+    font-size: 0.84rem;
+    color: #94a3b8;
+    line-height: 1.45;
+}
+
+/* Primary button hover glow */
+.stButton > button[kind="primary"] {
+    background: linear-gradient(90deg, #0284c7, #6366f1);
+    border: none;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.stButton > button[kind="primary"]:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+}
+</style>
+"""
+
+
+def inject_custom_styles() -> None:
+    """Inject custom CSS animations and dark glassmorphism styles into Streamlit.
+
+    What: Renders CSS keyframes, gradient hero styling, and animated message cards.
+    Why: Gives the plain-Python RAG app a polished, responsive visual feel without
+    external frontend dependencies.
+    """
+    st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+
 
 @st.cache_resource(show_spinner="Loading embedding model (all-MiniLM-L6-v2)...")
 def get_embedder() -> Embedder:
@@ -87,10 +291,80 @@ def process_uploaded_files(
     return pipeline.vector_store, summary, False
 
 
+def render_hero_and_pipeline(
+    has_index: bool,
+    has_api_key: bool,
+    num_files: int,
+    num_chunks: int,
+    top_k: int,
+    chunk_size: int,
+) -> None:
+    """Render the animated hero banner and live 4-stage pipeline status strip.
+
+    What: Displays current app readiness (index + API key) and active parameters.
+    Why: Gives immediate visual feedback on every stage of the RAG pipeline.
+    """
+    is_ready = has_index and has_api_key
+    dot_class = "dot-ready" if is_ready else "dot-wait"
+    if is_ready:
+        status_label = f"READY • {num_chunks} CHUNKS INDEXED IN FAISS"
+    elif has_index:
+        status_label = f"INDEXED {num_chunks} CHUNKS • ADD GEMINI_API_KEY TO CHAT"
+    else:
+        status_label = "WAITING FOR PDF UPLOAD IN SIDEBAR"
+
+    st.markdown(
+        f"""
+        <div class="hero-card">
+          <div class="hero-badge">
+            <span class="pulse-dot {dot_class}"></span>
+            <span>{status_label}</span>
+          </div>
+          <h1 class="hero-title">RAG-Based Document Q&amp;A Assistant</h1>
+          <div class="hero-bar"></div>
+          <p class="hero-sub">
+            Plain Python RAG pipeline • <b>Sentence-Transformers</b> (all-MiniLM-L6-v2) +
+            <b>FAISS</b> vector search + <b>Gemini 2.5 Flash</b> with verifiable page citations
+          </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    step1_cls = "pipe-step pipe-step-active" if has_index else "pipe-step"
+    step2_cls = "pipe-step pipe-step-active" if has_index else "pipe-step"
+    step3_cls = "pipe-step pipe-step-active" if has_index else "pipe-step"
+    step4_cls = "pipe-step pipe-step-active" if is_ready else "pipe-step"
+
+    st.markdown(
+        f"""
+        <div class="pipeline-strip">
+          <div class="{step1_cls}">
+            <div class="pipe-label">1. Documents</div>
+            <div class="pipe-value">{num_files} PDF(s) loaded</div>
+          </div>
+          <div class="{step2_cls}">
+            <div class="pipe-label">2. Chunking &amp; FAISS</div>
+            <div class="pipe-value">{num_chunks} chunks (~{chunk_size} chars)</div>
+          </div>
+          <div class="{step3_cls}">
+            <div class="pipe-label">3. Vector Search</div>
+            <div class="pipe-value">Top-{top_k} cosine match</div>
+          </div>
+          <div class="{step4_cls}">
+            <div class="pipe-label">4. Grounded LLM</div>
+            <div class="pipe-value">{"Gemini 2.5 Flash Ready" if has_api_key else "API Key Needed"}</div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_sources(sources: list[SearchResult]) -> None:
     """Display retrieved source filenames, page numbers, and snippets in an expander.
 
-    What: Renders each retrieved chunk inside a collapsible Streamlit expander.
+    What: Renders styled source citation cards inside a collapsible expander.
     Why: Lets users verify every answer directly against the exact document page.
     """
     if not sources:
@@ -99,17 +373,29 @@ def render_sources(sources: list[SearchResult]) -> None:
     with st.expander(f"Sources used ({len(sources)} chunks)"):
         for idx, item in enumerate(sources, start=1):
             chunk = item.chunk
-            st.markdown(
-                f"**{idx}. `{chunk.source}` — Page {chunk.page}** "
-                f"(similarity: `{item.score:.3f}`)"
+            safe_text = (
+                chunk.text.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
             )
-            st.caption(chunk.text)
+            st.markdown(
+                f"""
+                <div class="source-card">
+                  <div class="source-header">
+                    <span>{idx}. {chunk.source} — Page {chunk.page}</span>
+                    <span class="score-pill">Similarity {item.score:.3f}</span>
+                  </div>
+                  <div class="source-snippet">{safe_text}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
 
 def init_session_state() -> None:
     """Initialize Streamlit session state keys on first page load.
 
-    What: Sets default keys for chat history, vector store, and processed files.
+    What: Sets default keys for chat history, vector store, and queued prompts.
     Why: Streamlit reruns the whole script on every interaction, so state must
     live in `st.session_state` to persist across questions.
     """
@@ -119,10 +405,70 @@ def init_session_state() -> None:
         st.session_state.vector_store = None
     if "indexed_files" not in st.session_state:
         st.session_state.indexed_files = []
+    if "queued_prompt" not in st.session_state:
+        st.session_state.queued_prompt = None
+
+
+def handle_user_question(
+    prompt: str,
+    generator: AnswerGenerator,
+    top_k: int,
+) -> None:
+    """Process one user question, render the answer, and store it in chat history.
+
+    What: Runs retrieval + Gemini generation and catches API key/API errors cleanly.
+    Why: Sharing one helper keeps both typed questions and starter-button clicks DRY.
+    """
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    with st.chat_message("user"):
+        st.markdown(prompt)
+
+    with st.chat_message("assistant"):
+        if st.session_state.vector_store is None:
+            reply = "Please upload at least one PDF and click **Process documents** first."
+            st.info(reply)
+            st.session_state.messages.append({"role": "assistant", "content": reply})
+            return
+
+        pipeline = RAGPipeline(
+            embedder=get_embedder(),
+            generator=generator,
+            vector_store=st.session_state.vector_store,
+        )
+        try:
+            with st.spinner("Searching FAISS vectors and generating grounded answer..."):
+                rag_response = pipeline.ask(prompt, top_k=top_k)
+            st.markdown(rag_response.answer)
+            render_sources(rag_response.sources)
+            st.session_state.messages.append(
+                {
+                    "role": "assistant",
+                    "content": rag_response.answer,
+                    "sources": rag_response.sources,
+                }
+            )
+        except MissingAPIKeyError as exc:
+            error_text = str(exc)
+            st.error(error_text)
+            st.session_state.messages.append(
+                {"role": "assistant", "content": f"Error: {error_text}"}
+            )
+        except GenerationError as exc:
+            error_text = str(exc)
+            st.error(error_text)
+            st.session_state.messages.append(
+                {"role": "assistant", "content": f"Error: {error_text}"}
+            )
+        except Exception as exc:
+            error_text = f"Unexpected error while answering: {exc}"
+            st.error(error_text)
+            st.session_state.messages.append(
+                {"role": "assistant", "content": f"Error: {error_text}"}
+            )
 
 
 def main() -> None:
-    """Render the Streamlit sidebar, document uploader, and chat interface.
+    """Render the Streamlit sidebar, animated hero, and chat interface.
 
     What: Wires UI controls to the RAGPipeline and handles errors gracefully.
     Why: Keeps all Streamlit presentation logic in one clear entry point.
@@ -132,13 +478,8 @@ def main() -> None:
         page_icon="📄",
         layout="wide",
     )
+    inject_custom_styles()
     init_session_state()
-
-    st.title("RAG-Based Document Q&A Assistant")
-    st.caption(
-        "Upload PDFs, index them locally with Sentence-Transformers + FAISS, "
-        "and ask grounded questions answered by Gemini."
-    )
 
     generator = AnswerGenerator()
 
@@ -147,7 +488,7 @@ def main() -> None:
 
         if not generator.has_api_key():
             st.warning(
-                "GEMINI_API_KEY is not set. Add it to a `.env` file in the project root "
+                "GEMINI_API_KEY is not set. Add it to `.env` in the project root "
                 "before asking questions."
             )
 
@@ -194,23 +535,51 @@ def main() -> None:
                 st.session_state.vector_store = store
                 st.session_state.indexed_files = summary.processed_files
                 cache_note = " (loaded from cache)" if from_cache else ""
-                st.success(
+                msg = (
                     f"Indexed {len(summary.processed_files)} file(s), "
                     f"{summary.total_chunks} chunks{cache_note}."
                 )
+                st.success(msg)
+                st.toast(msg, icon="⚡")
             elif not summary.failed_files:
                 st.error("No extractable text was found in the uploaded PDFs.")
 
         if st.session_state.indexed_files:
             st.divider()
             st.subheader("Active Index")
-            st.write(f"Chunks indexed: **{st.session_state.vector_store.size}**")
+            st.metric("Chunks indexed", st.session_state.vector_store.size)
             for name in st.session_state.indexed_files:
                 st.markdown(f"- `{name}`")
 
         if st.button("Clear chat history", use_container_width=True):
             st.session_state.messages = []
             st.rerun()
+
+    has_index = st.session_state.vector_store is not None
+    num_chunks = st.session_state.vector_store.size if has_index else 0
+    render_hero_and_pipeline(
+        has_index=has_index,
+        has_api_key=generator.has_api_key(),
+        num_files=len(st.session_state.indexed_files),
+        num_chunks=num_chunks,
+        top_k=top_k,
+        chunk_size=chunk_size,
+    )
+
+    # Show helpful starter prompts when chat is empty.
+    if not st.session_state.messages:
+        st.caption("Quick actions — upload PDFs in the sidebar (e.g., from `sample_docs/`), or click a sample prompt once indexed:")
+        col1, col2, col3 = st.columns(3)
+        sample_prompts = [
+            "Summarize the key facts in these documents.",
+            "Where did Apollo 11 land and how much lunar sample was collected?",
+            "What line length and indentation rules does PEP 8 specify?",
+        ]
+        for col, sample in zip((col1, col2, col3), sample_prompts):
+            with col:
+                if st.button(sample, use_container_width=True, disabled=not has_index):
+                    st.session_state.queued_prompt = sample
+                    st.rerun()
 
     # Render previous conversation turns.
     for msg in st.session_state.messages:
@@ -219,53 +588,12 @@ def main() -> None:
             if msg["role"] == "assistant" and msg.get("sources"):
                 render_sources(msg["sources"])
 
-    # Handle new user questions.
-    if prompt := st.chat_input("Ask a question about your uploaded PDFs..."):
-        st.session_state.messages.append({"role": "user", "content": prompt})
-        with st.chat_message("user"):
-            st.markdown(prompt)
-
-        with st.chat_message("assistant"):
-            if st.session_state.vector_store is None:
-                reply = "Please upload at least one PDF and click **Process documents** first."
-                st.info(reply)
-                st.session_state.messages.append({"role": "assistant", "content": reply})
-            else:
-                pipeline = RAGPipeline(
-                    embedder=get_embedder(),
-                    generator=generator,
-                    vector_store=st.session_state.vector_store,
-                )
-                try:
-                    with st.spinner("Searching documents and generating answer..."):
-                        rag_response = pipeline.ask(prompt, top_k=top_k)
-                    st.markdown(rag_response.answer)
-                    render_sources(rag_response.sources)
-                    st.session_state.messages.append(
-                        {
-                            "role": "assistant",
-                            "content": rag_response.answer,
-                            "sources": rag_response.sources,
-                        }
-                    )
-                except MissingAPIKeyError as exc:
-                    error_text = str(exc)
-                    st.error(error_text)
-                    st.session_state.messages.append(
-                        {"role": "assistant", "content": f"Error: {error_text}"}
-                    )
-                except GenerationError as exc:
-                    error_text = str(exc)
-                    st.error(error_text)
-                    st.session_state.messages.append(
-                        {"role": "assistant", "content": f"Error: {error_text}"}
-                    )
-                except Exception as exc:
-                    error_text = f"Unexpected error while answering: {exc}"
-                    st.error(error_text)
-                    st.session_state.messages.append(
-                        {"role": "assistant", "content": f"Error: {error_text}"}
-                    )
+    # Handle either a clicked starter prompt or typed chat input.
+    typed_prompt = st.chat_input("Ask a question about your uploaded PDFs...")
+    active_prompt = typed_prompt or st.session_state.queued_prompt
+    if active_prompt:
+        st.session_state.queued_prompt = None
+        handle_user_question(active_prompt, generator=generator, top_k=top_k)
 
 
 if __name__ == "__main__":

@@ -120,6 +120,20 @@ class TestVectorStoreAndRetrieval:
         assert loaded.size == 2
         assert loaded_results[0].chunk.source == "pets.pdf"
 
+    def test_faiss_normalizes_unnormalized_vectors_for_cosine_similarity(self) -> None:
+        chunks = [
+            TextChunk("a::p1::c0", "Small parallel vector", "a.pdf", 1, 0),
+            TextChunk("b::p1::c0", "Huge skewed vector", "b.pdf", 1, 0),
+        ]
+        # Without L2 normalization, [100.0, 100.0] would outscore [1.0, 0.0] for query [2.0, 0.0].
+        embeddings = np.array([[1.0, 0.0], [100.0, 100.0]], dtype=np.float32)
+        store = FAISSVectorStore.build(embeddings, chunks)
+
+        results = store.search(np.array([[2.0, 0.0]], dtype=np.float32), top_k=2)
+        assert results[0].chunk.source == "a.pdf"
+        assert results[0].score == pytest.approx(1.0, abs=1e-5)
+        assert results[1].score == pytest.approx(1.0 / np.sqrt(2.0), abs=1e-5)
+
     def test_pipeline_retrieval_and_missing_api_key_handling(self) -> None:
         pdf_a = _make_pdf_bytes(
             [

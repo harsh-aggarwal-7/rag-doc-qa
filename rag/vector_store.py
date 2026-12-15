@@ -67,14 +67,17 @@ class FAISSVectorStore:
     def add(self, embeddings: np.ndarray, chunks: list[TextChunk]) -> None:
         """Append new embeddings and their corresponding chunk metadata to the index.
 
-        What: Validates shapes and adds vectors to FAISS while keeping `self.chunks` aligned.
-        Why: Vector IDs in FAISS are sequential integers (0, 1, 2...), so the
-        metadata list must stay in the exact same order as the vectors.
+        What: Copies vectors to float32, L2-normalizes them, and adds them to FAISS
+        while keeping `self.chunks` aligned.
+        Why: Vector IDs in FAISS are sequential integers (0, 1, 2...), so metadata
+        must stay aligned, and L2 normalization guarantees IndexFlatIP computes
+        exact cosine similarity even if callers pass unnormalized vectors.
         """
         if len(chunks) == 0:
             return
 
-        vectors = np.ascontiguousarray(embeddings, dtype=np.float32)
+        # Copy before normalizing because faiss.normalize_L2 mutates in place.
+        vectors = np.array(embeddings, dtype=np.float32, copy=True, order="C")
         if vectors.ndim != 2 or vectors.shape[1] != self.dimension:
             raise ValueError(
                 f"Expected embeddings of shape (N, {self.dimension}), got {vectors.shape}."
@@ -84,23 +87,25 @@ class FAISSVectorStore:
                 f"Number of embeddings ({vectors.shape[0]}) must match number of chunks ({len(chunks)})."
             )
 
+        faiss.normalize_L2(vectors)
         self.index.add(vectors)
         self.chunks.extend(chunks)
 
     def search(self, query_embedding: np.ndarray, top_k: int = 4) -> list[SearchResult]:
         """Find the top-k most similar chunks for a query embedding.
 
-        What: Queries FAISS for nearest neighbors and wraps matches in SearchResult.
-        Why: Returning only the top-k chunks keeps the LLM prompt focused, fast,
-        and within context limits.
+        What: L2-normalizes the query vector, queries FAISS, and wraps matches.
+        Why: Normalizing the query alongside normalized document vectors ensures
+        IndexFlatIP returns true cosine similarity scores in [-1, 1].
         """
         if self.size == 0 or top_k <= 0:
             return []
 
-        query_vec = np.ascontiguousarray(query_embedding, dtype=np.float32)
+        query_vec = np.array(query_embedding, dtype=np.float32, copy=True, order="C")
         if query_vec.ndim == 1:
             query_vec = query_vec.reshape(1, -1)
 
+        faiss.normalize_L2(query_vec)
         k = min(top_k, self.size)
         scores, indices = self.index.search(query_vec, k)
 
