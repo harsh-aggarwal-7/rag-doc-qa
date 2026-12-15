@@ -2,16 +2,20 @@
 
 import hashlib
 from io import BytesIO
+import os
 from pathlib import Path
+import shutil
 
 import streamlit as st
 
-from rag.embedder import Embedder
+from rag.embedder import DEFAULT_EMBEDDING_MODEL, Embedder
 from rag.generator import AnswerGenerator, GenerationError, MissingAPIKeyError
 from rag.pipeline import IngestionSummary, RAGPipeline
 from rag.vector_store import FAISSVectorStore, SearchResult
 
 INDEX_CACHE_DIR = Path("index_store")
+CACHE_VERSION = "v2"
+MAX_CACHED_INDEXES = 10
 
 CUSTOM_CSS = """
 <style>
@@ -233,41 +237,99 @@ def compute_corpus_fingerprint(
     file_payloads: list[tuple[str, bytes]],
     chunk_size: int,
     overlap: int,
+    model_name: str = DEFAULT_EMBEDDING_MODEL,
+    cache_version: str = CACHE_VERSION,
 ) -> str:
-    """Create a deterministic SHA-256 hash for a set of PDFs and chunk settings.
+    """Create a deterministic SHA-256 hash covering files, chunking, model, and version.
 
-    What: Hashes each filename, raw PDF bytes, chunk size, and overlap.
-    Why: Lets us cache the built FAISS index on disk and reuse it instantly
-    whenever the same documents and settings are processed again.
+    What: Hashes cache version, embedding model name, chunk settings, filenames,
+    and raw PDF bytes.
+    Why: Ensures any change to documents, chunking, embedding model, or index
+    format produces a new key so stale cached indexes are never served.
     """
     hasher = hashlib.sha256()
-    hasher.update(f"chunk_size={chunk_size};overlap={overlap};".encode("utf-8"))
+    header = (
+        f"version={cache_version};model={model_name};"
+        f"chunk_size={chunk_size};overlap={overlap};"
+    )
+    hasher.update(header.encode("utf-8"))
     for filename, data in sorted(file_payloads, key=lambda item: item[0]):
-        hasher.update(filename.encode("utf-8"))
+        name_bytes = filename.encode("utf-8")
+        hasher.update(f"{len(name_bytes)}:".encode("utf-8"))
+        hasher.update(name_bytes)
+        hasher.update(f"{len(data)}:".encode("utf-8"))
         hasher.update(data)
     return hasher.hexdigest()[:16]
+
+
+def prune_index_cache(
+    cache_dir: Path = INDEX_CACHE_DIR,
+    max_entries: int = MAX_CACHED_INDEXES,
+) -> int:
+    """Evict the least recently used index directories beyond `max_entries`.
+
+    What: Sorts subdirectories in `cache_dir` by last-modified time and removes
+    the oldest ones when count exceeds `max_entries`.
+    Why: Content-addressed caches leave old entries on disk when inputs change;
+    LRU eviction bounds disk usage automatically.
+    """
+    if max_entries < 0 or not cache_dir.exists():
+        return 0
+
+    entries = [path for path in cache_dir.iterdir() if path.is_dir()]
+    if len(entries) <= max_entries:
+        return 0
+
+    # Newest mtime first; evict everything past max_entries.
+    entries.sort(key=lambda path: path.stat().st_mtime, reverse=True)
+    removed = 0
+    for stale_dir in entries[max_entries:]:
+        shutil.rmtree(stale_dir, ignore_errors=True)
+        removed += 1
+    return removed
+
+
+def clear_index_cache(cache_dir: Path = INDEX_CACHE_DIR) -> None:
+    """Delete all cached FAISS indexes on disk.
+
+    What: Removes `cache_dir` recursively.
+    Why: Gives users explicit cache invalidation when troubleshooting or freeing space.
+    """
+    if cache_dir.exists():
+        shutil.rmtree(cache_dir, ignore_errors=True)
 
 
 def process_uploaded_files(
     uploaded_files: list,
     chunk_size: int,
+    force_rebuild: bool = False,
+    cache_dir: Path = INDEX_CACHE_DIR,
 ) -> tuple[FAISSVectorStore | None, IngestionSummary, bool]:
-    """Process uploaded PDFs into a FAISS index, using disk cache when available.
+    """Process uploaded PDFs into a FAISS index, using disk cache when valid.
 
-    What: Checks `index_store/<fingerprint>` first; if missing, extracts text,
-    chunks, embeds, builds the FAISS index, and saves it to disk.
-    Why: Avoids re-running PDF extraction and embedding on unchanged documents.
+    What: Checks `cache_dir/<fingerprint>` unless `force_rebuild=True`; on a miss,
+    extracts text, chunks, embeds, saves the FAISS index, and prunes stale entries.
+    Why: Avoids re-embedding unchanged PDFs while preventing stale cache hits and
+    unbounded disk growth.
     """
     overlap = min(100, max(0, chunk_size // 4))
     file_payloads: list[tuple[str, bytes]] = [
         (uploaded.name, uploaded.getvalue()) for uploaded in uploaded_files
     ]
-    fingerprint = compute_corpus_fingerprint(file_payloads, chunk_size, overlap)
-    cache_path = INDEX_CACHE_DIR / fingerprint
+    fingerprint = compute_corpus_fingerprint(
+        file_payloads,
+        chunk_size=chunk_size,
+        overlap=overlap,
+        model_name=DEFAULT_EMBEDDING_MODEL,
+        cache_version=CACHE_VERSION,
+    )
+    cache_path = cache_dir / fingerprint
 
-    if cache_path.exists():
+    if not force_rebuild and cache_path.exists():
         try:
             store = FAISSVectorStore.load(cache_path)
+            # Touch directory mtime so LRU eviction treats this as recently used.
+            os.utime(cache_path, None)
             summary = IngestionSummary(
                 processed_files=sorted({chunk.source for chunk in store.chunks}),
                 total_pages=len({(chunk.source, chunk.page) for chunk in store.chunks}),
@@ -275,8 +337,8 @@ def process_uploaded_files(
             )
             return store, summary, True
         except Exception:
-            # Fall back to rebuilding cleanly if a cached index is incomplete.
-            pass
+            # Remove corrupted/incompatible cache entry before rebuilding cleanly.
+            shutil.rmtree(cache_path, ignore_errors=True)
 
     embedder = get_embedder()
     pipeline = RAGPipeline(embedder=embedder)
@@ -287,6 +349,7 @@ def process_uploaded_files(
 
     if pipeline.vector_store is not None:
         pipeline.vector_store.save(cache_path)
+        prune_index_cache(cache_dir=cache_dir, max_entries=MAX_CACHED_INDEXES)
 
     return pipeline.vector_store, summary, False
 
@@ -515,6 +578,12 @@ def main() -> None:
             help="Approximate size of each text chunk (with ~100-char overlap).",
         )
 
+        force_rebuild = st.checkbox(
+            "Force rebuild (bypass cache)",
+            value=False,
+            help="Ignore any cached FAISS index on disk and re-extract/re-embed.",
+        )
+
         process_clicked = st.button(
             "Process documents",
             type="primary",
@@ -525,7 +594,9 @@ def main() -> None:
         if process_clicked and uploaded_files:
             with st.spinner("Extracting text, chunking, and building FAISS index..."):
                 store, summary, from_cache = process_uploaded_files(
-                    uploaded_files, chunk_size=chunk_size
+                    uploaded_files,
+                    chunk_size=chunk_size,
+                    force_rebuild=force_rebuild,
                 )
 
             for filename, error_msg in summary.failed_files.items():
@@ -554,6 +625,10 @@ def main() -> None:
         if st.button("Clear chat history", use_container_width=True):
             st.session_state.messages = []
             st.rerun()
+
+        if st.button("Clear index cache", use_container_width=True):
+            clear_index_cache()
+            st.toast("Cleared disk index cache.", icon="🧹")
 
     has_index = st.session_state.vector_store is not None
     num_chunks = st.session_state.vector_store.size if has_index else 0

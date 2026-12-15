@@ -1,12 +1,19 @@
 """Unit and integration tests for PDF loading, chunking, FAISS retrieval, and pipeline errors."""
 
 from io import BytesIO
+import os
 from pathlib import Path
 from unittest.mock import MagicMock
 
 from fpdf import FPDF
 import numpy as np
 import pytest
+
+from app import (
+    compute_corpus_fingerprint,
+    process_uploaded_files,
+    prune_index_cache,
+)
 
 from rag.chunker import TextChunk, chunk_pages, chunk_text
 from rag.embedder import Embedder
@@ -174,3 +181,70 @@ class TestVectorStoreAndRetrieval:
         assert response.sources[0].chunk.source == "space.pdf"
         assert response.sources[0].chunk.page == 1
         assert NOT_FOUND_RESPONSE in response.prompt
+
+
+class TestCacheInvalidation:
+    """Tests for versioned cache keys, LRU eviction, and forced rebuilds."""
+
+    def test_fingerprint_invalidates_on_any_input_change(self) -> None:
+        base_files = [("doc.pdf", b"pdf-bytes-v1")]
+        base = compute_corpus_fingerprint(
+            base_files, chunk_size=500, overlap=100, model_name="all-MiniLM-L6-v2", cache_version="v2"
+        )
+
+        assert base != compute_corpus_fingerprint(
+            [("doc.pdf", b"pdf-bytes-v2")], chunk_size=500, overlap=100, model_name="all-MiniLM-L6-v2", cache_version="v2"
+        )
+        assert base != compute_corpus_fingerprint(
+            [("renamed.pdf", b"pdf-bytes-v1")], chunk_size=500, overlap=100, model_name="all-MiniLM-L6-v2", cache_version="v2"
+        )
+        assert base != compute_corpus_fingerprint(
+            base_files, chunk_size=600, overlap=100, model_name="all-MiniLM-L6-v2", cache_version="v2"
+        )
+        assert base != compute_corpus_fingerprint(
+            base_files, chunk_size=500, overlap=100, model_name="bge-small-en-v1.5", cache_version="v2"
+        )
+        assert base != compute_corpus_fingerprint(
+            base_files, chunk_size=500, overlap=100, model_name="all-MiniLM-L6-v2", cache_version="v3"
+        )
+
+    def test_prune_index_cache_evicts_oldest_entries(self, tmp_path: Path) -> None:
+        dirs = []
+        for idx in range(4):
+            d = tmp_path / f"cache_{idx}"
+            d.mkdir()
+            # Give deterministic increasing modification times.
+            os.utime(d, (1000 + idx, 1000 + idx))
+            dirs.append(d)
+
+        removed = prune_index_cache(cache_dir=tmp_path, max_entries=2)
+        remaining = sorted(p.name for p in tmp_path.iterdir())
+
+        assert removed == 2
+        assert remaining == ["cache_2", "cache_3"]
+
+    def test_force_rebuild_bypasses_existing_cache(self, tmp_path: Path) -> None:
+        pdf_bytes = _make_pdf_bytes(["Cache invalidation keeps RAG answers fresh."]).getvalue()
+
+        class UploadStub:
+            name = "cache_test.pdf"
+
+            def getvalue(self) -> bytes:
+                return pdf_bytes
+
+        store1, summary1, from_cache1 = process_uploaded_files(
+            [UploadStub()], chunk_size=500, cache_dir=tmp_path
+        )
+        assert store1 is not None
+        assert summary1.total_chunks == 1
+        assert from_cache1 is False
+
+        _, _, from_cache2 = process_uploaded_files(
+            [UploadStub()], chunk_size=500, cache_dir=tmp_path
+        )
+        assert from_cache2 is True
+
+        _, _, from_cache3 = process_uploaded_files(
+            [UploadStub()], chunk_size=500, force_rebuild=True, cache_dir=tmp_path
+        )
+        assert from_cache3 is False
