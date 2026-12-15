@@ -117,11 +117,11 @@ Measured directly with [`evaluate.py`](evaluate.py) on [`eval_set.json`](eval_se
 |---|---|---|
 | **Retrieval Hit Rate @ 4** | **`100.0%`** `(24 / 24)` | Expected `(source, page)` found in top-4 retrieved chunks |
 | **Top-1 Retrieval Accuracy** | **`91.7%`** `(22 / 24)` | Expected `(source, page)` ranked #1 by cosine similarity |
-| **Avg Retrieval Latency** | **`6.7 ms / query`** | Query embedding + FAISS `IndexFlatIP` search on CPU |
-| **Corpus Indexing Time** | **`0.70 s`** | PDF extraction + chunking + embedding 3 PDFs (19 chunks) |
+| **Avg Retrieval Latency** | **`8.8 ms / query`** | Query embedding + FAISS `IndexFlatIP` search on CPU |
+| **Corpus Indexing Time** | **`0.40 s`** | PDF extraction + chunking + embedding 3 PDFs (19 chunks) |
 | **End-to-End Gemini Latency** | *Not run in offline benchmark* | Skipped when `GEMINI_API_KEY` is unset; runs automatically when configured |
 
-> **Unit & Integration Tests:** `10 / 10` tests passing (`python -m pytest -v`) covering chunking, metadata preservation, scanned/corrupted PDF errors, FAISS save/load round-trips, missing API key handling, and mocked generation.
+> **Unit & Integration Tests:** `11 / 11` tests passing (`python -m pytest -v`) covering chunking, metadata preservation, scanned/corrupted PDF errors, FAISS `normalize_L2` + save/load round-trips, missing API key handling, and mocked generation.
 
 ---
 
@@ -144,7 +144,7 @@ Embedding an entire multi-paragraph page mixes multiple topics into one blurry v
 <details>
 <summary><b>3. FAISS Vector Search</b> — Millisecond cosine similarity</summary>
 
-All chunk vectors are L2-normalized to unit length and stored in `faiss.IndexFlatIP`. At query time, computing the inner product between the normalized query vector and all chunk vectors yields exact **cosine similarity**, returning the `top_k` best matches in ~6.7 ms.
+All chunk vectors are L2-normalized to unit length (both via `normalize_embeddings=True` in `Embedder` and `faiss.normalize_L2` in `FAISSVectorStore`) and stored in `faiss.IndexFlatIP`. At query time, computing the inner product between the normalized query vector and all chunk vectors yields exact **cosine similarity**, returning the `top_k` best matches in ~8.8 ms.
 
 </details>
 

@@ -18,10 +18,10 @@ Important facts often sit right across a chunk boundary—for example, a sentenc
 - **Too large** (e.g., 3,000 chars): embeddings become noisy averages of many topics, and prompts waste tokens on irrelevant text.
 
 ### 5. What is an embedding, and why did you choose `all-MiniLM-L6-v2`?
-An embedding is a dense numeric vector that represents the meaning of text so similar concepts lie close together in vector space. `all-MiniLM-L6-v2` is fast on CPU, lightweight (~80 MB), produces compact 384-dimensional vectors, and performs strongly on semantic search benchmarks.
+An embedding is a dense numeric vector that represents the meaning of text so similar concepts lie close together in vector space. `all-MiniLM-L6-v2` runs fast on CPU, produces compact 384-dimensional vectors, and performs strongly on semantic search benchmarks.
 
 ### 6. Why did you normalize embeddings and use FAISS `IndexFlatIP`?
-When vectors are L2-normalized (unit length = 1), their inner product (`IndexFlatIP`) equals exact **cosine similarity**. That measures angle/meaning similarity regardless of minor length differences, with bounded scores between `-1` and `1`.
+When vectors are L2-normalized (unit length = 1), their inner product (`IndexFlatIP`) equals exact **cosine similarity**. In this project, `Embedder.embed_texts` sets `normalize_embeddings=True` and `FAISSVectorStore.add` / `FAISSVectorStore.search` also call `faiss.normalize_L2(...)` on copies of document and query vectors, keeping similarity scores bounded between `-1` and `1` regardless of text length.
 
 ### 7. How is FAISS vector search different from keyword search (like BM25 or Ctrl+F)?
 Keyword search matches exact words, so searching *"lunar soil weight"* might miss a sentence saying *"collected 21.55 kg of rock samples"*. FAISS vector search compares semantic meaning using embeddings, so paraphrases and synonyms still match. (Conversely, keyword search is stronger for exact IDs or rare part numbers.)
@@ -39,7 +39,7 @@ Two safeguards work together:
 - **Large `top_k` (e.g., 8–10):** Higher chance of including the answer (higher recall), but slower generation, higher token cost, and more irrelevant context that can distract the LLM.
 
 ### 11. Why did you build this in plain Python instead of LangChain?
-Writing the loader, chunker, embedder, FAISS wrapper, and Gemini call directly in ~400 lines of plain Python makes every step transparent, easy to debug, dependency-light, and straightforward to explain in an interview without framework magic.
+Writing the loader, chunker, embedder, FAISS wrapper, and Gemini call directly in ~580 lines of plain Python across `rag/` (581 lines total) makes every step transparent, easy to debug, dependency-light, and straightforward to explain in an interview without framework magic.
 
 ### 12. How do you preserve and verify source citations?
 Each `PageText` from `pypdf` records `(source, page)` (1-based). When `chunk_pages()` splits a page, every `TextChunk` keeps that metadata, and `FAISSVectorStore` stores the aligned `chunks.json` list alongside `index.faiss`. In Streamlit, retrieved chunks and similarity scores are displayed in an expander under each answer.
