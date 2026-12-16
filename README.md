@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+"/>
   <img src="https://img.shields.io/badge/Embeddings-all--MiniLM--L6--v2-FF6F00?style=for-the-badge&logo=huggingface&logoColor=white" alt="Sentence-Transformers"/>
   <img src="https://img.shields.io/badge/Vector%20DB-FAISS%20CPU-0081FB?style=for-the-badge&logo=meta&logoColor=white" alt="FAISS"/>
-  <img src="https://img.shields.io/badge/LLM-Gemini%202.5%20Flash-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini 2.5 Flash"/>
+  <img src="https://img.shields.io/badge/LLM-Gemini%203.5%20Flash-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini 3.5 Flash"/>
   <img src="https://img.shields.io/badge/UI-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit"/>
   <img src="https://img.shields.io/badge/Framework-Plain%20Python%20(No%20LangChain)-10B981?style=for-the-badge" alt="No LangChain"/>
 </p>
@@ -27,7 +27,7 @@
 
 A modular, production-structured **Retrieval-Augmented Generation (RAG)** web application built in **plain Python**—no LangChain or heavy orchestration wrappers—so every step from PDF text extraction to vector search and prompt grounding is transparent and easy to explain.
 
-Upload one or more PDF documents in the Streamlit sidebar, index them locally using **Sentence-Transformers (`all-MiniLM-L6-v2`)** and **FAISS (`IndexFlatIP`)**, and ask questions in natural language. **Gemini 2.5 Flash** synthesizes answers strictly from the retrieved context and attaches expandable citations with the exact **source filename, page number, and cosine similarity score**.
+Upload one or more PDF documents in the Streamlit sidebar, index them locally using **Sentence-Transformers (`all-MiniLM-L6-v2`)** and **FAISS (`IndexFlatIP`)**, and ask questions in natural language. **Gemini 3.5 Flash** synthesizes answers strictly from the retrieved context (with an automatic **Local Extractive Mode** fallback when offline) and attaches expandable citations with the exact **source filename, page number, and cosine similarity score**.
 
 ---
 
@@ -53,7 +53,7 @@ flowchart LR
         G --> H["🎯 Top-k Cosine Search"]
         E --> H
         H --> I["🛡️ Grounded Prompt<br/>(Context-Only Rules)"]
-        I --> J["✨ Gemini 2.5 Flash<br/>(temp = 0.1)"]
+        I --> J["✨ Gemini 3.5 Flash<br/>(temp = 0.1)"]
         J --> K["✅ Answer + Expandable<br/>File & Page Citations"]
     end
 ```
@@ -68,7 +68,7 @@ sequenceDiagram
     participant Cache as Disk Cache (index_store/)
     participant Pipe as RAGPipeline (rag/pipeline.py)
     participant FAISS as FAISSVectorStore
-    participant LLM as Gemini 2.5 Flash
+    participant LLM as Gemini 3.5 Flash
 
     User->>UI: Upload PDFs & click "Process documents"
     UI->>Cache: Check SHA-256(files, chunk_size, overlap)
@@ -101,7 +101,7 @@ sequenceDiagram
 | **Multi-PDF Ingestion** | Upload multiple PDFs simultaneously; extracts text page-by-page while keeping exact 1-based page numbers (`rag/loader.py`). |
 | **Smart Overlapping Chunking** | Splits pages into ~500-character chunks with 100-character overlap, preferring sentence and word boundaries (`rag/chunker.py`). |
 | **Fast Local Semantic Search** | L2-normalized `all-MiniLM-L6-v2` embeddings indexed in `faiss.IndexFlatIP` for exact cosine similarity (`rag/embedder.py`, `rag/vector_store.py`). |
-| **Zero-Hallucination Guardrails** | Strict prompt rules + `temperature=0.1` instruct `gemini-2.5-flash` to reply `"I couldn't find this in the uploaded documents."` when context is missing (`rag/generator.py`). |
+| **Zero-Hallucination Guardrails** | Strict prompt rules + `temperature=0.1` instruct `gemini-3.5-flash` to reply `"I couldn't find this in the uploaded documents."` when context is missing (`rag/generator.py`). |
 | **Verifiable Page Citations** | Every assistant reply includes an expandable **Sources used** panel displaying filename, page number, similarity score, and chunk text. |
 | **Two-Layer Caching** | `@st.cache_resource` keeps `all-MiniLM-L6-v2` warm in RAM; SHA-256 fingerprinting caches built FAISS indexes under `index_store/` on disk. |
 | **Interactive Controls** | Sidebar sliders for `top-k` (default `4`) and `chunk size` (`200–1200` chars), plus chat history and reset. |
@@ -117,9 +117,9 @@ Measured directly with [`evaluate.py`](evaluate.py) on [`eval_set.json`](eval_se
 |---|---|---|
 | **Retrieval Hit Rate @ 4** | **`100.0%`** `(24 / 24)` | Expected `(source, page)` found in top-4 retrieved chunks |
 | **Top-1 Retrieval Accuracy** | **`91.7%`** `(22 / 24)` | Expected `(source, page)` ranked #1 by cosine similarity |
-| **Avg Retrieval Latency** | **`8.8 ms / query`** | Query embedding + FAISS `IndexFlatIP` search on CPU |
-| **Corpus Indexing Time** | **`0.40 s`** | PDF extraction + chunking + embedding 3 PDFs (19 chunks) |
-| **End-to-End Gemini Latency** | *Not run in offline benchmark* | Skipped when `GEMINI_API_KEY` is unset; runs automatically when configured |
+| **Avg Retrieval Latency** | **`11.4 ms / query`** | Query embedding + FAISS `IndexFlatIP` search across all 24 queries |
+| **Corpus Indexing Time** | **`0.29 s`** | PDF extraction + chunking + embedding 3 PDFs (19 chunks) |
+| **End-to-End Gemini Latency** | **`6.82 s / query`** (`6820.4 ms`) | Measured across 7 live `gemini-3.5-flash` queries before free-tier RPM limit |
 
 > **Unit & Integration Tests:** `14 / 14` tests passing (`python -m pytest -v`) covering chunking, metadata preservation, scanned/corrupted PDF errors, FAISS `normalize_L2` + save/load round-trips, cache invalidation + LRU eviction, missing API key handling, and mocked generation.
 
@@ -144,7 +144,7 @@ Embedding an entire multi-paragraph page mixes multiple topics into one blurry v
 <details>
 <summary><b>3. FAISS Vector Search</b> — Millisecond cosine similarity</summary>
 
-All chunk vectors are L2-normalized to unit length (both via `normalize_embeddings=True` in `Embedder` and `faiss.normalize_L2` in `FAISSVectorStore`) and stored in `faiss.IndexFlatIP`. At query time, computing the inner product between the normalized query vector and all chunk vectors yields exact **cosine similarity**, returning the `top_k` best matches in ~8.8 ms.
+All chunk vectors are L2-normalized to unit length (both via `normalize_embeddings=True` in `Embedder` and `faiss.normalize_L2` in `FAISSVectorStore`) and stored in `faiss.IndexFlatIP`. At query time, computing the inner product between the normalized query vector and all chunk vectors yields exact **cosine similarity**, returning the `top_k` best matches in ~11.4 ms.
 
 </details>
 
@@ -168,7 +168,7 @@ rag-doc-qa/
 │   ├── chunker.py           # Boundary-aware ~500-char chunking with 100-char overlap
 │   ├── embedder.py          # SentenceTransformer (all-MiniLM-L6-v2) wrapper
 │   ├── vector_store.py      # FAISS IndexFlatIP build, search, save, and load
-│   ├── generator.py         # Grounded prompt builder + google-genai (gemini-2.5-flash)
+│   ├── generator.py         # Grounded prompt builder + google-genai (gemini-3.5-flash)
 │   └── pipeline.py          # End-to-end RAGPipeline orchestrator
 ├── sample_docs/             # 3 multi-page public-domain sample PDFs + generator script
 ├── tests/

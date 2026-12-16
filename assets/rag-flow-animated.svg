@@ -111,7 +111,7 @@
     <rect width="180" height="92" rx="12" fill="url(#blueCard)" stroke="#34d399" stroke-width="1.5"/>
     <text x="16" y="30" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">6. Embed Query</text>
     <text x="16" y="52" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#94a3b8">Same MiniLM space</text>
-    <text x="16" y="72" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#34d399">Cached model (~8.8ms)</text>
+    <text x="16" y="72" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#34d399">Cached model (~11.4ms)</text>
   </g>
 
   <!-- 7. Top-k Retrieval -->
@@ -125,7 +125,7 @@
   <!-- 8. Grounded Prompt + Gemini -->
   <g transform="translate(750, 238)">
     <rect width="185" height="92" rx="12" fill="url(#blueCard)" stroke="#f59e0b" stroke-width="1.5"/>
-    <text x="16" y="30" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">8. Gemini 2.5 Flash</text>
+    <text x="16" y="30" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">8. Gemini 3.5 Flash</text>
     <text x="16" y="52" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#94a3b8">Context-only prompt</text>
     <text x="16" y="72" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#fbbf24">Low temp (0.1) guardrail</text>
   </g>

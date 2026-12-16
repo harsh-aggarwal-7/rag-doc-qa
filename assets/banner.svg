@@ -98,7 +98,7 @@
 
   <!-- Subtitle -->
   <text x="64" y="168" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="17" fill="#94a3b8">
-    Upload PDFs • Semantic Chunking &amp; FAISS Vector Search • Grounded Gemini 2.5 Flash Answers with Page Citations
+    Upload PDFs • Semantic Chunking &amp; FAISS Vector Search • Grounded Gemini 3.5 Flash Answers with Page Citations
   </text>
 
   <!-- Bottom metric chips -->
@@ -107,7 +107,7 @@
     <text x="14" y="19.5" fill="#34d399">✓ 100.0% Hit Rate @ 4</text>
 
     <rect x="198" y="0" width="185" height="30" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.6"/>
-    <text x="212" y="19.5" fill="#38bdf8">⚡ 8.8 ms Avg Retrieval</text>
+    <text x="212" y="19.5" fill="#38bdf8">⚡ 11.4 ms Avg Retrieval</text>
 
     <rect x="396" y="0" width="205" height="30" rx="8" fill="#0f172a" stroke="#818cf8" stroke-opacity="0.6"/>
     <text x="410" y="19.5" fill="#a5b4fc">🔍 Exact Source + Page Citations</text>

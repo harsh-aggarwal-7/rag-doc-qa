@@ -12,7 +12,7 @@ from google.genai import types
 
 from rag.vector_store import SearchResult
 
-DEFAULT_LLM_MODEL = "gemini-2.5-flash"
+DEFAULT_LLM_MODEL = "gemini-3.5-flash"
 NOT_FOUND_RESPONSE = "I couldn't find this in the uploaded documents."
 
 

@@ -370,7 +370,7 @@ def render_hero_and_pipeline(
     is_ready = has_index
     dot_class = "dot-ready" if is_ready else "dot-wait"
     if has_index and has_api_key:
-        status_label = f"READY • {num_chunks} CHUNKS INDEXED • GEMINI 2.5 FLASH"
+        status_label = f"READY • {num_chunks} CHUNKS INDEXED • GEMINI 3.5 FLASH"
     elif has_index:
         status_label = f"READY • {num_chunks} CHUNKS • LOCAL EXTRACTIVE MODE (NO API KEY)"
     else:
@@ -387,7 +387,7 @@ def render_hero_and_pipeline(
           <div class="hero-bar"></div>
           <p class="hero-sub">
             Plain Python RAG pipeline • <b>Sentence-Transformers</b> (all-MiniLM-L6-v2) +
-            <b>FAISS</b> vector search + <b>Gemini 2.5 Flash</b> with verifiable page citations
+            <b>FAISS</b> vector search + <b>Gemini 3.5 Flash</b> with verifiable page citations
           </p>
         </div>
         """,
@@ -416,7 +416,7 @@ def render_hero_and_pipeline(
           </div>
           <div class="{step4_cls}">
             <div class="pipe-label">4. Answer Mode</div>
-            <div class="pipe-value">{"Gemini 2.5 Flash" if has_api_key else "Local Extractive (Offline)"}</div>
+            <div class="pipe-value">{"Gemini 3.5 Flash" if has_api_key else "Local Extractive (Offline)"}</div>
           </div>
         </div>
         """,
@@ -605,10 +605,10 @@ def main() -> None:
             options=[
                 "Auto",
                 "Local Extractive (No API key)",
-                "Gemini 2.5 Flash (API)",
+                "Gemini 3.5 Flash (API)",
             ],
             index=0,
-            help="Auto uses Gemini 2.5 Flash when a key is set, or Local Extractive FAISS search offline.",
+            help="Auto uses Gemini 3.5 Flash when a key is set, or Local Extractive FAISS search offline.",
         )
 
         sidebar_api_key = st.text_input(
