@@ -364,15 +364,15 @@ def render_hero_and_pipeline(
 ) -> None:
     """Render the animated hero banner and live 4-stage pipeline status strip.
 
-    What: Displays current app readiness (index + API key) and active parameters.
+    What: Displays current app readiness (index + active answer mode) and parameters.
     Why: Gives immediate visual feedback on every stage of the RAG pipeline.
     """
-    is_ready = has_index and has_api_key
+    is_ready = has_index
     dot_class = "dot-ready" if is_ready else "dot-wait"
-    if is_ready:
-        status_label = f"READY • {num_chunks} CHUNKS INDEXED IN FAISS"
+    if has_index and has_api_key:
+        status_label = f"READY • {num_chunks} CHUNKS INDEXED • GEMINI 2.5 FLASH"
     elif has_index:
-        status_label = f"INDEXED {num_chunks} CHUNKS • ADD GEMINI_API_KEY TO CHAT"
+        status_label = f"READY • {num_chunks} CHUNKS • LOCAL EXTRACTIVE MODE (NO API KEY)"
     else:
         status_label = "WAITING FOR PDF UPLOAD IN SIDEBAR"
 
@@ -415,8 +415,8 @@ def render_hero_and_pipeline(
             <div class="pipe-value">Top-{top_k} cosine match</div>
           </div>
           <div class="{step4_cls}">
-            <div class="pipe-label">4. Grounded LLM</div>
-            <div class="pipe-value">{"Gemini 2.5 Flash Ready" if has_api_key else "API Key Needed"}</div>
+            <div class="pipe-label">4. Answer Mode</div>
+            <div class="pipe-value">{"Gemini 2.5 Flash" if has_api_key else "Local Extractive (Offline)"}</div>
           </div>
         </div>
         """,
@@ -472,14 +472,49 @@ def init_session_state() -> None:
         st.session_state.queued_prompt = None
 
 
+def format_extractive_answer(results: list[SearchResult]) -> str:
+    """Build a direct, source-cited answer from top FAISS chunks without an LLM API.
+
+    What: Formats the best matching document passages with source and page labels.
+    Why: Allows the app to work 100% locally with zero API key when running offline
+    or before a Gemini API key is configured.
+    """
+    if not results:
+        return "I couldn't find this in the uploaded documents."
+
+    top = results[0]
+    lines = [
+        f"**Top match from `{top.chunk.source}` (Page {top.chunk.page}, similarity `{top.score:.3f}`):**",
+        "",
+        f"> {top.chunk.text}",
+    ]
+    if len(results) > 1:
+        second = results[1]
+        lines.extend(
+            [
+                "",
+                f"**Supporting context (`{second.chunk.source}`, Page {second.chunk.page}):**",
+                f"> {second.chunk.text}",
+            ]
+        )
+    lines.extend(
+        [
+            "",
+            "*Answered in Local Extractive Mode (no Gemini API key needed). Add a valid `GEMINI_API_KEY` in `.env` or the sidebar for synthesized LLM answers.*",
+        ]
+    )
+    return "\n".join(lines)
+
+
 def handle_user_question(
     prompt: str,
     generator: AnswerGenerator,
     top_k: int,
+    answer_mode: str = "Auto",
 ) -> None:
     """Process one user question, render the answer, and store it in chat history.
 
-    What: Runs retrieval + Gemini generation and catches API key/API errors cleanly.
+    What: Runs FAISS retrieval and either Gemini generation or local extractive mode.
     Why: Sharing one helper keeps both typed questions and starter-button clicks DRY.
     """
     st.session_state.messages.append({"role": "user", "content": prompt})
@@ -498,18 +533,36 @@ def handle_user_question(
             generator=generator,
             vector_store=st.session_state.vector_store,
         )
+        use_extractive = (
+            answer_mode == "Local Extractive (No API key)"
+            or (answer_mode == "Auto" and not generator.has_api_key())
+        )
         try:
-            with st.spinner("Searching FAISS vectors and generating grounded answer..."):
-                rag_response = pipeline.ask(prompt, top_k=top_k)
-            st.markdown(rag_response.answer)
-            render_sources(rag_response.sources)
-            st.session_state.messages.append(
-                {
-                    "role": "assistant",
-                    "content": rag_response.answer,
-                    "sources": rag_response.sources,
-                }
-            )
+            if use_extractive:
+                with st.spinner("Searching FAISS vectors locally..."):
+                    sources = pipeline.retrieve(prompt, top_k=top_k)
+                answer_text = format_extractive_answer(sources)
+                st.markdown(answer_text)
+                render_sources(sources)
+                st.session_state.messages.append(
+                    {
+                        "role": "assistant",
+                        "content": answer_text,
+                        "sources": sources,
+                    }
+                )
+            else:
+                with st.spinner("Searching FAISS vectors and generating grounded answer..."):
+                    rag_response = pipeline.ask(prompt, top_k=top_k)
+                st.markdown(rag_response.answer)
+                render_sources(rag_response.sources)
+                st.session_state.messages.append(
+                    {
+                        "role": "assistant",
+                        "content": rag_response.answer,
+                        "sources": rag_response.sources,
+                    }
+                )
         except MissingAPIKeyError as exc:
             error_text = str(exc)
             st.error(error_text)
@@ -544,15 +597,31 @@ def main() -> None:
     inject_custom_styles()
     init_session_state()
 
-    generator = AnswerGenerator()
-
     with st.sidebar:
         st.header("Documents & Settings")
 
+        answer_mode = st.selectbox(
+            "Answer mode",
+            options=[
+                "Auto",
+                "Local Extractive (No API key)",
+                "Gemini 2.5 Flash (API)",
+            ],
+            index=0,
+            help="Auto uses Gemini 2.5 Flash when a key is set, or Local Extractive FAISS search offline.",
+        )
+
+        sidebar_api_key = st.text_input(
+            "Gemini API Key (optional)",
+            type="password",
+            help="Leave blank to load GEMINI_API_KEY from .env, or paste a key for this session.",
+        )
+        generator = AnswerGenerator(api_key=sidebar_api_key or None)
+
         if not generator.has_api_key():
-            st.warning(
-                "GEMINI_API_KEY is not set. Add it to `.env` in the project root "
-                "before asking questions."
+            st.info(
+                "No Gemini key set — running in **Local Extractive Mode** (100% offline). "
+                "Add `GEMINI_API_KEY` in `.env` or above anytime for Gemini summaries."
             )
 
         uploaded_files = st.file_uploader(
@@ -668,7 +737,12 @@ def main() -> None:
     active_prompt = typed_prompt or st.session_state.queued_prompt
     if active_prompt:
         st.session_state.queued_prompt = None
-        handle_user_question(active_prompt, generator=generator, top_k=top_k)
+        handle_user_question(
+            active_prompt,
+            generator=generator,
+            top_k=top_k,
+            answer_mode=answer_mode,
+        )
 
 
 if __name__ == "__main__":

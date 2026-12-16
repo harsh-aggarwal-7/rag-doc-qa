@@ -69,9 +69,12 @@ class AnswerGenerator:
         Why: Deferring the API key error until generation lets users upload and
         index PDFs even before configuring their key.
         """
-        load_dotenv()
-        resolved_key = (api_key or os.getenv("GEMINI_API_KEY") or "").strip()
-        if resolved_key == "your_gemini_api_key_here":
+        load_dotenv(override=True)
+        raw_key = api_key if api_key is not None else (os.getenv("GEMINI_API_KEY") or "")
+        resolved_key = raw_key.strip().strip('"').strip("'")
+        if resolved_key.startswith("GEMINI_API_KEY="):
+            resolved_key = resolved_key.split("=", 1)[1].strip().strip('"').strip("'")
+        if resolved_key in {"your_gemini_api_key_here", "YOUR_REAL_GEMINI_KEY"}:
             resolved_key = ""
 
         self.api_key = resolved_key
@@ -109,6 +112,14 @@ class AnswerGenerator:
                 config=types.GenerateContentConfig(temperature=0.1),
             )
         except Exception as exc:
+            detail = str(exc)
+            if "API_KEY_INVALID" in detail or "API key not valid" in detail:
+                raise GenerationError(
+                    "Gemini rejected the API key (API_KEY_INVALID). "
+                    "Verify your key at https://aistudio.google.com/apikey "
+                    "(it should start with 'AIza...' with no quotes or extra text) "
+                    f"— raw error: {detail}"
+                ) from exc
             raise GenerationError(
                 f"Gemini API request failed: {exc}"
             ) from exc
