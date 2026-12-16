@@ -39,7 +39,7 @@ Two safeguards work together:
 - **Large `top_k` (e.g., 8–10):** Higher chance of including the answer (higher recall), but slower generation, higher token cost, and more irrelevant context that can distract the LLM.
 
 ### 11. Why did you build this in plain Python instead of LangChain?
-Writing the loader, chunker, embedder, FAISS wrapper, and Gemini call directly in ~580 lines of plain Python across `rag/` (581 lines total) makes every step transparent, easy to debug, dependency-light, and straightforward to explain in an interview without framework magic.
+Writing the loader, chunker, embedder, FAISS wrapper, and Gemini call directly in ~590 lines of plain Python across `rag/` (592 lines total) makes every step transparent, easy to debug, dependency-light, and straightforward to explain in an interview without framework magic.
 
 ### 12. How do you preserve and verify source citations?
 Each `PageText` from `pypdf` records `(source, page)` (1-based). When `chunk_pages()` splits a page, every `TextChunk` keeps that metadata, and `FAISSVectorStore` stores the aligned `chunks.json` list alongside `index.faiss`. In Streamlit, retrieved chunks and similarity scores are displayed in an expander under each answer.
@@ -47,7 +47,7 @@ Each `PageText` from `pypdf` records `(source, page)` (1-based). When `chunk_pag
 ### 13. How did you handle caching so the app feels fast?
 Two layers of caching are used:
 1. `@st.cache_resource` caches the `Embedder` (`all-MiniLM-L6-v2`) in memory so the model loads once per server run.
-2. A SHA-256 fingerprint of `(filenames, PDF bytes, chunk_size, overlap)` caches the built `index.faiss` and `chunks.json` on disk under `index_store/`, avoiding re-embedding unchanged documents.
+2. A versioned SHA-256 fingerprint of `(CACHE_VERSION, model_name, chunk_size, overlap, filenames, PDF bytes)` caches `index.faiss` and `chunks.json` under `index_store/` to prevent stale cache hits, paired with LRU eviction (`max=10` entries) and **Force rebuild** / **Clear index cache** buttons.
 
 ### 14. What are the main limitations of your current system?
 - **Scanned PDFs / images:** `pypdf` only reads embedded text layers; image-only PDFs are rejected gracefully rather than OCR'd (could add Tesseract/Vision OCR).

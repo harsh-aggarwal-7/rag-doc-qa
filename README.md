@@ -103,8 +103,9 @@ sequenceDiagram
 | **Fast Local Semantic Search** | L2-normalized `all-MiniLM-L6-v2` embeddings indexed in `faiss.IndexFlatIP` for exact cosine similarity (`rag/embedder.py`, `rag/vector_store.py`). |
 | **Zero-Hallucination Guardrails** | Strict prompt rules + `temperature=0.1` instruct `gemini-3.5-flash` to reply `"I couldn't find this in the uploaded documents."` when context is missing (`rag/generator.py`). |
 | **Verifiable Page Citations** | Every assistant reply includes an expandable **Sources used** panel displaying filename, page number, similarity score, and chunk text. |
-| **Two-Layer Caching** | `@st.cache_resource` keeps `all-MiniLM-L6-v2` warm in RAM; SHA-256 fingerprinting caches built FAISS indexes under `index_store/` on disk. |
-| **Interactive Controls** | Sidebar sliders for `top-k` (default `4`) and `chunk size` (`200–1200` chars), plus chat history and reset. |
+| **Offline Local Extractive Mode** | Works with **zero API key**: extracts the best matching sentence, scores confidence (`High`/`Medium`/`Low`), and refuses out-of-domain queries (`similarity < 0.28`) with `"I couldn't find this in the uploaded documents."` (`app.py`). |
+| **Two-Layer Caching & LRU Eviction** | `@st.cache_resource` keeps `all-MiniLM-L6-v2` warm in RAM; versioned SHA-256 keys (`version`, `model_name`, `chunk_size`, `overlap`, length-framed PDF bytes) cache FAISS indexes under `index_store/` with LRU eviction (`max=10`). |
+| **Interactive Controls** | Sidebar controls for **Answer mode** (`Auto` / `Local Extractive` / `Gemini 3.5 Flash`), optional session API key, `top-k` (default `4`), `chunk size` (`200–1200`), **Force rebuild**, and **Clear index cache**. |
 | **Graceful Error Handling** | Handles empty PDFs, scanned/image-only PDFs, corrupted files, missing `GEMINI_API_KEY`, and Gemini API errors cleanly without crashing. |
 
 ---
