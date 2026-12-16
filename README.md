@@ -175,7 +175,8 @@ rag-doc-qa/
 │   └── test_pipeline.py     # Unit & integration tests (pytest)
 ├── assets/
 │   ├── banner.svg           # Animated project hero banner
-│   └── rag-flow-animated.svg# Animated end-to-end RAG flowchart
+│   ├── rag-flow-animated.svg# Animated end-to-end RAG flowchart
+│   └── styles.css           # Custom Streamlit CSS animations & dark theme
 ├── evaluate.py              # Retrieval hit rate & latency benchmarking script
 ├── eval_set.json            # 24 Q&A ground-truth pairs with expected source & page
 ├── RESULTS.md               # Recorded benchmark numbers and per-question table

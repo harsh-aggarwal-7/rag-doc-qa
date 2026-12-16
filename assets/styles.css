@@ -1,0 +1,189 @@
+@keyframes gradientFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.55; }
+}
+
+@keyframes shimmerBar {
+    0% { width: 90px; opacity: 0.75; }
+    50% { width: 220px; opacity: 1; }
+    100% { width: 90px; opacity: 0.75; }
+}
+
+/* Subtle animated ambient glow at top of app */
+[data-testid="stAppViewContainer"] {
+    background: radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.10), transparent 35%),
+                radial-gradient(circle at 88% 12%, rgba(129, 140, 248, 0.10), transparent 35%),
+                #0b1120;
+}
+
+/* Hero banner */
+.hero-card {
+    background: linear-gradient(125deg, #0f172a, #16223d, #0f1c2e);
+    background-size: 200% 200%;
+    animation: gradientFlow 10s ease infinite, fadeSlideUp 0.45s ease-out;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 16px;
+    padding: 1.4rem 1.7rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.45);
+}
+
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #cbd5e1;
+    margin-bottom: 0.6rem;
+}
+
+.pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulseDot 1.8s ease-in-out infinite;
+}
+
+.dot-ready { background: #34d399; box-shadow: 0 0 8px #34d399; }
+.dot-wait  { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+
+.hero-title {
+    font-size: 2rem;
+    font-weight: 800;
+    margin: 0;
+    background: linear-gradient(90deg, #f8fafc, #38bdf8, #a5b4fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.hero-bar {
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #818cf8, #34d399);
+    margin: 0.45rem 0 0.7rem 0;
+    animation: shimmerBar 4.5s ease-in-out infinite;
+}
+
+.hero-sub {
+    color: #94a3b8;
+    font-size: 0.95rem;
+    margin: 0;
+}
+
+/* Pipeline stepper strip */
+.pipeline-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 1.1rem;
+    animation: fadeSlideUp 0.55s ease-out;
+}
+
+.pipe-step {
+    background: rgba(17, 28, 51, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    padding: 0.7rem 0.9rem;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pipe-step:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow: 0 6px 18px rgba(56, 189, 248, 0.12);
+}
+
+.pipe-step-active {
+    border-color: rgba(52, 211, 153, 0.55);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.pipe-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #38bdf8;
+    font-weight: 700;
+}
+
+.pipe-value {
+    font-size: 0.92rem;
+    color: #f8fafc;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+/* Animate chat messages as they appear */
+[data-testid="stChatMessage"] {
+    animation: fadeSlideUp 0.35s ease-out;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(17, 28, 51, 0.55);
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.6rem;
+}
+
+/* Source citation cards inside expander */
+.source-card {
+    background: rgba(15, 23, 42, 0.85);
+    border-left: 3px solid #38bdf8;
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    margin-bottom: 0.55rem;
+    animation: fadeSlideUp 0.3s ease-out;
+}
+
+.source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    margin-bottom: 0.3rem;
+}
+
+.score-pill {
+    background: rgba(52, 211, 153, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 0.75rem;
+}
+
+.source-snippet {
+    font-size: 0.84rem;
+    color: #94a3b8;
+    line-height: 1.45;
+}
+
+/* Primary button hover glow */
+.stButton > button[kind="primary"] {
+    background: linear-gradient(90deg, #0284c7, #6366f1);
+    border: none;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.stButton > button[kind="primary"]:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+}
