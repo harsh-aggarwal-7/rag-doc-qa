@@ -4,18 +4,26 @@ import hashlib
 from io import BytesIO
 import os
 from pathlib import Path
+import re
 import shutil
 
+import numpy as np
 import streamlit as st
 
 from rag.embedder import DEFAULT_EMBEDDING_MODEL, Embedder
-from rag.generator import AnswerGenerator, GenerationError, MissingAPIKeyError
+from rag.generator import (
+    NOT_FOUND_RESPONSE,
+    AnswerGenerator,
+    GenerationError,
+    MissingAPIKeyError,
+)
 from rag.pipeline import IngestionSummary, RAGPipeline
 from rag.vector_store import FAISSVectorStore, SearchResult
 
 INDEX_CACHE_DIR = Path("index_store")
 CACHE_VERSION = "v2"
 MAX_CACHED_INDEXES = 10
+MIN_EXTRACTIVE_SIMILARITY = 0.28
 
 CUSTOM_CSS = """
 <style>
@@ -472,35 +480,77 @@ def init_session_state() -> None:
         st.session_state.queued_prompt = None
 
 
-def format_extractive_answer(results: list[SearchResult]) -> str:
-    """Build a direct, source-cited answer from top FAISS chunks without an LLM API.
+def _extract_best_sentence(
+    question: str,
+    chunk_text: str,
+    embedder: Embedder | None,
+) -> str:
+    """Pick the single sentence inside `chunk_text` most relevant to `question`.
 
-    What: Formats the best matching document passages with source and page labels.
-    Why: Allows the app to work 100% locally with zero API key when running offline
-    or before a Gemini API key is configured.
+    What: Splits the top chunk into sentences and ranks them by cosine similarity.
+    Why: Gives offline users a concise, targeted answer instead of only dumping
+    a full 500-character paragraph.
     """
-    if not results:
-        return "I couldn't find this in the uploaded documents."
+    sentences = [
+        s.strip()
+        for s in re.split(r"(?<=[.!?])\s+", chunk_text.strip())
+        if len(s.strip()) > 12
+    ]
+    if len(sentences) <= 1 or embedder is None or not question.strip():
+        return chunk_text
+
+    q_vec = embedder.embed_query(question)[0]
+    s_vecs = embedder.embed_texts(sentences)
+    scores = np.dot(s_vecs, q_vec)
+    return sentences[int(np.argmax(scores))]
+
+
+def _confidence_label(score: float) -> str:
+    """Map a cosine similarity score to a human-readable confidence tier."""
+    if score >= 0.55:
+        return "High"
+    if score >= 0.35:
+        return "Medium"
+    return "Low"
+
+
+def format_extractive_answer(
+    results: list[SearchResult],
+    question: str = "",
+    embedder: Embedder | None = None,
+    min_similarity: float = MIN_EXTRACTIVE_SIMILARITY,
+) -> str:
+    """Build a confidence-gated, source-cited answer without an LLM API.
+
+    What: Rejects unrelated queries below `min_similarity`, extracts the best
+    sentence from the top chunk, and reports a confidence tier + source page.
+    Why: Prevents misleading matches on out-of-domain questions and highlights
+    the exact answering sentence even when running 100% offline.
+    """
+    if not results or results[0].score < min_similarity:
+        best_score = results[0].score if results else 0.0
+        return (
+            f"{NOT_FOUND_RESPONSE}\n\n"
+            f"*Local Extractive Mode: highest similarity score was `{best_score:.3f}` "
+            f"(below `{min_similarity:.2f}` relevance threshold).*"
+        )
 
     top = results[0]
+    confidence = _confidence_label(top.score)
+    best_sentence = _extract_best_sentence(question, top.chunk.text, embedder)
+
     lines = [
-        f"**Top match from `{top.chunk.source}` (Page {top.chunk.page}, similarity `{top.score:.3f}`):**",
+        f"**Extracted Answer ({confidence} confidence • similarity `{top.score:.3f}`):**",
+        f"> {best_sentence}",
         "",
-        f"> {top.chunk.text}",
+        f"**Source:** `{top.chunk.source}` — **Page {top.chunk.page}**",
     ]
-    if len(results) > 1:
-        second = results[1]
-        lines.extend(
-            [
-                "",
-                f"**Supporting context (`{second.chunk.source}`, Page {second.chunk.page}):**",
-                f"> {second.chunk.text}",
-            ]
-        )
+    if best_sentence != top.chunk.text:
+        lines.extend(["", f"*Full passage:* {top.chunk.text}"])
     lines.extend(
         [
             "",
-            "*Answered in Local Extractive Mode (no Gemini API key needed). Add a valid `GEMINI_API_KEY` in `.env` or the sidebar for synthesized LLM answers.*",
+            "*Answered in Local Extractive Mode (no Gemini API key needed). Add a valid `GEMINI_API_KEY` in `.env` or the sidebar for full LLM synthesis.*",
         ]
     )
     return "\n".join(lines)
@@ -541,7 +591,13 @@ def handle_user_question(
             if use_extractive:
                 with st.spinner("Searching FAISS vectors locally..."):
                     sources = pipeline.retrieve(prompt, top_k=top_k)
-                answer_text = format_extractive_answer(sources)
+                answer_text = format_extractive_answer(
+                    sources,
+                    question=prompt,
+                    embedder=pipeline.embedder,
+                )
+                if sources and sources[0].score < MIN_EXTRACTIVE_SIMILARITY:
+                    sources = []
                 st.markdown(answer_text)
                 render_sources(sources)
                 st.session_state.messages.append(

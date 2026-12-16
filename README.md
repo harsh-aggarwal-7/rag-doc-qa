@@ -121,7 +121,7 @@ Measured directly with [`evaluate.py`](evaluate.py) on [`eval_set.json`](eval_se
 | **Corpus Indexing Time** | **`0.29 s`** | PDF extraction + chunking + embedding 3 PDFs (19 chunks) |
 | **End-to-End Gemini Latency** | **`6.82 s / query`** (`6820.4 ms`) | Measured across 7 live `gemini-3.5-flash` queries before free-tier RPM limit |
 
-> **Unit & Integration Tests:** `14 / 14` tests passing (`python -m pytest -v`) covering chunking, metadata preservation, scanned/corrupted PDF errors, FAISS `normalize_L2` + save/load round-trips, cache invalidation + LRU eviction, missing API key handling, and mocked generation.
+> **Unit & Integration Tests:** `16 / 16` tests passing (`python -m pytest -v`) covering chunking, metadata preservation, scanned/corrupted PDF errors, FAISS `normalize_L2` + save/load round-trips, cache invalidation + LRU eviction, confidence-gated offline extractive mode, missing API key handling, and mocked generation.
 
 ---
 

@@ -11,6 +11,7 @@ import pytest
 
 from app import (
     compute_corpus_fingerprint,
+    format_extractive_answer,
     process_uploaded_files,
     prune_index_cache,
 )
@@ -20,7 +21,7 @@ from rag.embedder import Embedder
 from rag.generator import NOT_FOUND_RESPONSE, AnswerGenerator, MissingAPIKeyError
 from rag.loader import DocumentLoadError, PageText, load_pdf
 from rag.pipeline import RAGPipeline
-from rag.vector_store import FAISSVectorStore
+from rag.vector_store import FAISSVectorStore, SearchResult
 
 
 def _make_pdf_bytes(pages_text: list[str]) -> BytesIO:
@@ -248,3 +249,33 @@ class TestCacheInvalidation:
             [UploadStub()], chunk_size=500, force_rebuild=True, cache_dir=tmp_path
         )
         assert from_cache3 is False
+
+
+class TestOfflineExtractiveMode:
+    """Tests for confidence gating and sentence extraction in offline mode."""
+
+    def test_low_similarity_returns_not_found_message(self) -> None:
+        chunk = TextChunk("doc::p1::c0", "Apollo 11 landed on the Moon.", "apollo.pdf", 1, 0)
+        low_match = [SearchResult(chunk=chunk, score=0.12)]
+
+        answer = format_extractive_answer(low_match, question="chocolate cake recipe")
+        assert NOT_FOUND_RESPONSE in answer
+
+    def test_high_similarity_extracts_best_sentence_with_confidence(self) -> None:
+        chunk = TextChunk(
+            "doc::p2::c0",
+            "Apollo 11 launched in July 1969. The astronauts collected 21.55 kg of lunar samples.",
+            "apollo.pdf",
+            2,
+            0,
+        )
+        match = [SearchResult(chunk=chunk, score=0.72)]
+
+        answer = format_extractive_answer(
+            match,
+            question="How much lunar sample did the astronauts collect?",
+            embedder=Embedder(),
+        )
+        assert "High confidence" in answer
+        assert "21.55 kg" in answer
+        assert "Page 2" in answer
