@@ -17,8 +17,7 @@
   <a href="#-evaluation-results">Benchmarks</a> •
   <a href="#-how-it-works">How It Works</a> •
   <a href="#-quickstart">Quickstart</a> •
-  <a href="RESULTS.md">RESULTS.md</a> •
-  <a href="INTERVIEW_NOTES.md">Interview Prep</a>
+  <a href="RESULTS.md">RESULTS.md</a>
 </p>
 
 ---
@@ -180,7 +179,6 @@ rag-doc-qa/
 ├── evaluate.py              # Retrieval hit rate & latency benchmarking script
 ├── eval_set.json            # 24 Q&A ground-truth pairs with expected source & page
 ├── RESULTS.md               # Recorded benchmark numbers and per-question table
-├── INTERVIEW_NOTES.md       # 15 RAG interview questions & concise answers
 ├── requirements.txt
 └── .env.example
 ```
